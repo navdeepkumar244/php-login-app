@@ -144,7 +144,7 @@ require_once "includes/header.php";
 
     <p class="auth-link">
         Don't have an account?
-        <a href="register.php">Register</a>
+        <a href="register.php">Register new</a>
     </p>
 
 </div>

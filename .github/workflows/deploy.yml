@@ -10,37 +10,49 @@ on:
 
 jobs:
   deploy:
-    name: Deploy to EC2
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout GitHub repository
+      - name: Checkout code
         uses: actions/checkout@v4
 
       - name: Configure SSH
+        shell: bash
         env:
           EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
           EC2_HOST: ${{ secrets.EC2_HOST }}
         run: |
-          mkdir -p ~/.ssh
-          printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/ec2_key
-          chmod 600 ~/.ssh/ec2_key
-          ssh-keyscan -H "$EC2_HOST" >> ~/.ssh/known_hosts
+          set -e
+
+          mkdir -p "$HOME/.ssh"
+          chmod 700 "$HOME/.ssh"
+
+          printf '%s\n' "$EC2_SSH_KEY" | tr -d '\r' > "$HOME/.ssh/ec2_key"
+
+          chmod 600 "$HOME/.ssh/ec2_key"
+
+          ssh-keyscan -H "$EC2_HOST" >> "$HOME/.ssh/known_hosts"
 
       - name: Deploy application on EC2
+        shell: bash
         env:
           EC2_HOST: ${{ secrets.EC2_HOST }}
           EC2_USER: ${{ secrets.EC2_USER }}
         run: |
-          ssh -i ~/.ssh/ec2_key \
+          set -e
+
+          ssh -i "$HOME/.ssh/ec2_key" \
             -o StrictHostKeyChecking=yes \
             "$EC2_USER@$EC2_HOST" << 'EOF'
-              set -e
-              cd /var/www/html/php-login-app
 
-              git pull origin main
+            set -e
 
-              sudo docker compose up -d --build
+            cd /var/www/html/php-login-app
 
-              sudo docker compose ps
+            git pull origin main
+
+            sudo docker compose up -d --build
+
+            sudo docker compose ps
+
           EOF

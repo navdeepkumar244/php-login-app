@@ -1,23 +1,27 @@
-services:
 
-  web:
+services:
+  php:
     build: .
     container_name: php-login-app
     ports:
-      - "8080:80"
+      - "80:80"
+    volumes:
+      - .:/var/www/html
     environment:
-      DB_HOST: db
-      DB_NAME: login_app
-      DB_USER: appuser
+      DB_HOST: mysql
+      DB_DATABASE: login_app
+      DB_USERNAME: appuser
       DB_PASSWORD: ${DB_PASSWORD}
     depends_on:
-      db:
+      mysql:
         condition: service_healthy
     restart: unless-stopped
+    networks:
+      - app-network
 
-  db:
+  mysql:
     image: mysql:8.4
-    container_name: php-login-db
+    container_name: php-login-mysql
     environment:
       MYSQL_DATABASE: login_app
       MYSQL_USER: appuser
@@ -25,13 +29,18 @@ services:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
     volumes:
       - mysql_data:/var/lib/mysql
-      - ./database/login_app.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
-    healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p$${MYSQL_ROOT_PASSWORD}"]
-      interval: 5s
-      timeout: 5s
-      retries: 20
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p$${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - app-network
 
 volumes:
   mysql_data:
+
+networks:
+  app-network:
+    driver: bridge
